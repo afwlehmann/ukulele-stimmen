@@ -1,10 +1,16 @@
 {
   description = "Ukulele Stimmgerät";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    git-hooks = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
 
   outputs =
-    { nixpkgs, ... }:
+    { nixpkgs, git-hooks, ... }:
     let
       systems = [
         "aarch64-darwin"
@@ -21,10 +27,10 @@
           (builtins.fromJSON (builtins.readFile packageJson)).version
         else
           "0.0.0";
-    in
-    {
-      packages = forAllSystems (pkgs: {
-        default = pkgs.stdenvNoCC.mkDerivation {
+
+      siteFor =
+        pkgs:
+        pkgs.stdenvNoCC.mkDerivation {
           pname = "ukulele-stimmen";
           inherit version;
           src = ./.;
@@ -32,16 +38,54 @@
             install -Dm644 index.html style.css app.js -t $out
           '';
         };
+
+      # Lint-, Format- und Commit-Prüfungen (Git Hooks und CI-Check)
+      hooksFor =
+        pkgs:
+        git-hooks.lib.${pkgs.stdenv.hostPlatform.system}.run {
+          src = ./.;
+          hooks = {
+            biome = {
+              enable = true;
+              # HTML wird von Biome nicht geprüft
+              files = "\\.(js|css|json)$";
+            };
+            nixfmt.enable = true;
+            deadnix.enable = true;
+            statix.enable = true;
+            check-json.enable = true;
+            end-of-file-fixer.enable = true;
+            trim-trailing-whitespace.enable = true;
+            convco.enable = true; # Conventional Commits (commit-msg)
+          };
+        };
+    in
+    {
+      packages = forAllSystems (pkgs: {
+        default = siteFor pkgs;
+      });
+
+      checks = forAllSystems (pkgs: {
+        pre-commit = hooksFor pkgs;
+        build = siteFor pkgs;
       });
 
       devShells = forAllSystems (pkgs: {
-        default = pkgs.mkShell {
-          packages = [
-            pkgs.gh
-            pkgs.nodejs
-            pkgs.python3
-          ];
-        };
+        default =
+          let
+            hooks = hooksFor pkgs;
+          in
+          pkgs.mkShell {
+            packages = [
+              pkgs.gh
+              pkgs.nodejs
+              pkgs.python3
+              pkgs.convco
+            ]
+            ++ hooks.enabledPackages;
+            # installiert die Git Hooks (pre-commit und commit-msg)
+            inherit (hooks) shellHook;
+          };
       });
     };
 }

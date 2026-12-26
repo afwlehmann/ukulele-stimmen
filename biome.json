@@ -1,0 +1,6 @@
+{
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "javascript": { "formatter": { "quoteStyle": "double" } },
+  "css": { "formatter": { "enabled": true } },
+  "linter": { "enabled": true, "rules": { "recommended": true } }
+}

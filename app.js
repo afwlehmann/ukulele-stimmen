@@ -1,6 +1,4 @@
 (() => {
-  "use strict";
-
   const A4 = 440;
   const NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
   const midiToFreq = (m) => A4 * 2 ** ((m - 69) / 12);
@@ -14,36 +12,61 @@
 
   const $ = (id) => document.getElementById(id);
   const els = {
-    preset: $("preset"), strings: $("strings"), needle: $("needle"),
-    note: $("note"), freq: $("freq"), hint: $("hint"), mic: $("mic"), tone: $("tone"),
+    preset: $("preset"),
+    strings: $("strings"),
+    needle: $("needle"),
+    note: $("note"),
+    freq: $("freq"),
+    hint: $("hint"),
+    mic: $("mic"),
+    tone: $("tone"),
   };
 
-  const state = { preset: Object.keys(PRESETS)[0], selected: null, ctx: null, analyser: null, stream: null, osc: null, raf: 0 };
+  const state = {
+    preset: Object.keys(PRESETS)[0],
+    selected: null,
+    ctx: null,
+    analyser: null,
+    stream: null,
+    osc: null,
+    raf: 0,
+  };
 
   const noteLabel = (midi) => `${NOTE_NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
   const currentNotes = () => PRESETS[state.preset];
 
   function renderStrings() {
-    document.querySelectorAll("#diagram [data-index]").forEach((l) =>
-      l.classList.toggle("active", Number(l.dataset.index) === state.selected));
-    document.querySelectorAll(".lbl .sub").forEach((t, i) => { t.textContent = NOTE_NAMES[currentNotes()[i] % 12]; });
-    els.strings.replaceChildren(...currentNotes().map((midi, i) => {
-      const b = document.createElement("button");
-      b.className = "string" + (state.selected === i ? " active" : "");
-      b.innerHTML = `${NOTE_NAMES[midi % 12]}<small>Saite ${4 - i}</small>`;
-      b.dataset.index = i;
-      b.addEventListener("click", () => {
-        state.selected = i;
-        renderStrings();
-        if (state.osc) { stopTone(); startTone(); }
-      });
-      return b;
-    }));
+    document.querySelectorAll("#diagram [data-index]").forEach((l) => {
+      l.classList.toggle("active", Number(l.dataset.index) === state.selected);
+    });
+    document.querySelectorAll(".lbl .sub").forEach((t, i) => {
+      t.textContent = NOTE_NAMES[currentNotes()[i] % 12];
+    });
+    els.strings.replaceChildren(
+      ...currentNotes().map((midi, i) => {
+        const b = document.createElement("button");
+        b.className = `string${state.selected === i ? " active" : ""}`;
+        b.innerHTML = `${NOTE_NAMES[midi % 12]}<small>Saite ${4 - i}</small>`;
+        b.dataset.index = i;
+        b.addEventListener("click", () => {
+          state.selected = i;
+          renderStrings();
+          if (state.osc) {
+            stopTone();
+            startTone();
+          }
+        });
+        return b;
+      }),
+    );
   }
 
   els.preset.append(...Object.keys(PRESETS).map((k) => new Option(k, k)));
   els.preset.addEventListener("change", () => {
-    state.preset = els.preset.value; state.selected = null; stopTone(); renderStrings();
+    state.preset = els.preset.value;
+    state.selected = null;
+    stopTone();
+    renderStrings();
   });
 
   const ensureCtx = () => (state.ctx ??= new (window.AudioContext || window.webkitAudioContext)());
@@ -86,46 +109,65 @@
     const d = new Float32Array(maxLag + 1);
     for (let tau = 1; tau <= maxLag; tau++) {
       let sum = 0;
-      for (let i = 0; i < n; i++) { const x = buf[i] - buf[i + tau]; sum += x * x; }
+      for (let i = 0; i < n; i++) {
+        const x = buf[i] - buf[i + tau];
+        sum += x * x;
+      }
       d[tau] = sum;
     }
     // kumulativ normierte mittlere Differenz
     let running = 0;
     d[0] = 1;
-    for (let tau = 1; tau <= maxLag; tau++) { running += d[tau]; d[tau] = d[tau] * tau / (running || 1); }
+    for (let tau = 1; tau <= maxLag; tau++) {
+      running += d[tau];
+      d[tau] = (d[tau] * tau) / (running || 1);
+    }
 
     let tau = -1;
     for (let t = minLag; t < maxLag; t++) {
       if (d[t] < 0.15) {
         while (t + 1 < maxLag && d[t + 1] < d[t]) t++;
-        tau = t; break;
+        tau = t;
+        break;
       }
     }
     if (tau < 0) return null;
     // parabolische Interpolation
-    const a = d[tau - 1], b = d[tau], c = d[tau + 1] ?? b;
+    const a = d[tau - 1],
+      b = d[tau],
+      c = d[tau + 1] ?? b;
     const shift = (a - c) / (2 * (a - 2 * b + c) || 1);
     return sampleRate / (tau + shift);
   }
 
   function nearestString(freq) {
     const notes = currentNotes();
-    let best = 0, bestErr = Infinity;
+    let best = 0,
+      bestErr = Infinity;
     notes.forEach((m, i) => {
       const err = Math.abs(1200 * Math.log2(freq / midiToFreq(m)));
-      if (err < bestErr) { bestErr = err; best = i; }
+      if (err < bestErr) {
+        bestErr = err;
+        best = i;
+      }
     });
     return best;
   }
 
   function showReading(freq) {
     if (!freq) {
-      els.needle.className = "needle"; els.needle.style.left = "50%";
-      els.hint.textContent = "Saite anzupfen …"; els.hint.className = "hint";
-      els.freq.textContent = "– Hz"; return;
+      els.needle.className = "needle";
+      els.needle.style.left = "50%";
+      els.hint.textContent = "Saite anzupfen …";
+      els.hint.className = "hint";
+      els.freq.textContent = "– Hz";
+      return;
     }
     const idx = nearestString(freq);
-    if (idx !== state.selected) { state.selected = idx; renderStrings(); }
+    if (idx !== state.selected) {
+      state.selected = idx;
+      renderStrings();
+    }
     const target = midiToFreq(currentNotes()[idx]);
     const cents = 1200 * Math.log2(freq / target);
     const clamped = Math.max(-50, Math.min(50, cents));
@@ -133,10 +175,17 @@
     els.note.textContent = noteLabel(currentNotes()[idx]);
     els.freq.textContent = `${freq.toFixed(1)} Hz (${cents >= 0 ? "+" : ""}${cents.toFixed(0)} Cent)`;
     els.needle.style.left = `${50 + clamped * 0.84}%`;
-    els.needle.className = "needle " + (abs <= 5 ? "good" : abs <= 15 ? "warn" : "bad");
-    els.hint.textContent = abs <= 5 ? "✓ Gestimmt" : cents < 0 ? "↑ Zu tief – Saite anspannen" : "↓ Zu hoch – Saite lockern";
-    els.hint.className = "hint" + (abs <= 5 ? " good" : "");
-    [...els.strings.children].forEach((b, i) => b.classList.toggle("ok", i === idx && abs <= 5));
+    els.needle.className = `needle ${abs <= 5 ? "good" : abs <= 15 ? "warn" : "bad"}`;
+    els.hint.textContent =
+      abs <= 5
+        ? "✓ Gestimmt"
+        : cents < 0
+          ? "↑ Zu tief – Saite anspannen"
+          : "↓ Zu hoch – Saite lockern";
+    els.hint.className = `hint${abs <= 5 ? " good" : ""}`;
+    [...els.strings.children].forEach((b, i) => {
+      b.classList.toggle("ok", i === idx && abs <= 5);
+    });
   }
 
   // --- Mikrofon ---
@@ -168,10 +217,14 @@
   }
   function stopMic() {
     cancelAnimationFrame(state.raf);
-    state.stream?.getTracks().forEach((t) => t.stop());
-    state.stream = null; state.analyser = null;
+    state.stream?.getTracks().forEach((t) => {
+      t.stop();
+    });
+    state.stream = null;
+    state.analyser = null;
     els.mic.textContent = "🎤 Mikrofon starten";
-    els.note.textContent = "–"; showReading(null);
+    els.note.textContent = "–";
+    showReading(null);
     els.hint.textContent = "Mikrofon starten und Saite anzupfen";
   }
   els.mic.addEventListener("click", () => (state.stream ? stopMic() : startMic()));
