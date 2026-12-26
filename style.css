@@ -43,6 +43,17 @@ select {
 .string:hover { border-color: var(--accent); }
 .string.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .string.ok { background: color-mix(in srgb, var(--good) 20%, var(--bg)); border-color: var(--good); }
+.diagram { margin: 0 0 20px; text-align: center; }
+.diagram svg { width: 180px; max-width: 60%; height: auto; }
+.diagram figcaption { color: var(--muted); font-size: .85rem; margin-top: 4px; }
+.diagram .wood { fill: var(--bg-subtle); stroke: var(--border); stroke-width: 1.5; }
+.diagram .nut { fill: var(--muted); }
+.diagram .peg circle { fill: var(--bg); stroke: var(--border); stroke-width: 1.5; }
+.diagram .fret { stroke: var(--border); stroke-width: 1.5; fill: none; }
+.diagram #diagram-strings line { stroke: var(--muted); stroke-linecap: round; transition: stroke .15s; }
+.diagram #diagram-strings line.active { stroke: var(--accent); }
+.diagram .lbl text { fill: var(--fg); font-weight: 700; font-size: 16px; }
+.diagram .lbl .sub { fill: var(--muted); font-weight: 400; font-size: 13px; }
 .meter {
   position: relative; height: 56px; border: 1px solid var(--border); border-radius: 8px;
   background: var(--bg-subtle); overflow: hidden;
