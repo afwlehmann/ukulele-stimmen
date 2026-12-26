@@ -33,7 +33,7 @@
       b.innerHTML = `${NOTE_NAMES[midi % 12]}<small>Saite ${4 - i}</small>`;
       b.dataset.index = i;
       b.addEventListener("click", () => {
-        state.selected = state.selected === i ? null : i;
+        state.selected = i;
         renderStrings();
         if (state.osc) { stopTone(); startTone(); }
       });
@@ -110,7 +110,6 @@
 
   function nearestString(freq) {
     const notes = currentNotes();
-    if (state.selected !== null) return state.selected;
     let best = 0, bestErr = Infinity;
     notes.forEach((m, i) => {
       const err = Math.abs(1200 * Math.log2(freq / midiToFreq(m)));
@@ -126,6 +125,7 @@
       els.freq.textContent = "– Hz"; return;
     }
     const idx = nearestString(freq);
+    if (idx !== state.selected) { state.selected = idx; renderStrings(); }
     const target = midiToFreq(currentNotes()[idx]);
     const cents = 1200 * Math.log2(freq / target);
     const clamped = Math.max(-50, Math.min(50, cents));
