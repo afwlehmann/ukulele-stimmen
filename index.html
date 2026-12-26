@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ukulele Stimmgerät</title>
+  <meta name="description" content="Ukulele stimmen im Browser – per Mikrofon oder Referenzton.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <h1>🎵 Ukulele Stimmgerät</h1>
+    <p>Stimme deine Ukulele direkt im Browser – per Mikrofon oder Referenzton.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="row">
+        <label for="preset">Stimmung</label>
+        <select id="preset"></select>
+      </div>
+
+      <div class="strings" id="strings" role="group" aria-label="Saite wählen"></div>
+
+      <div class="meter" aria-live="polite">
+        <div class="scale">
+          <span></span><span></span><span></span><span class="center"></span><span></span><span></span><span></span>
+        </div>
+        <div class="needle" id="needle"></div>
+      </div>
+
+      <div class="readout">
+        <div class="note" id="note">–</div>
+        <div class="freq" id="freq">– Hz</div>
+        <div class="hint" id="hint">Mikrofon starten und Saite anzupfen</div>
+      </div>
+
+      <div class="actions">
+        <button id="mic" class="btn primary">🎤 Mikrofon starten</button>
+        <button id="tone" class="btn">🔊 Referenzton</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Alles läuft lokal im Browser – es werden keine Audiodaten übertragen.</p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
