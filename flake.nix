@@ -20,13 +20,7 @@
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
-      packageJson = ./package.json;
-      # Version aus package.json, falls vorhanden; sonst Fallback.
-      version =
-        if builtins.pathExists packageJson then
-          (builtins.fromJSON (builtins.readFile packageJson)).version
-        else
-          "0.0.0";
+      version = "20261226";
 
       siteFor =
         pkgs:
