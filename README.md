@@ -2,6 +2,8 @@
 
 Single-Page-Webapp zum Stimmen einer Ukulele – ohne Build-Schritt, ohne Abhängigkeiten.
 
+**Live:** https://afwlehmann.github.io/ukulele-stimmen/
+
 - Mikrofon-Modus: erkennt die Tonhöhe (YIN-artige Autokorrelation) und zeigt die Abweichung in Cent.
 - Referenzton-Modus: spielt die gewählte Saite zum Nachstimmen nach Gehör.
 - Stimmungen: Standard GCEA (reentrant), Low-G, Baritone DGBE.
