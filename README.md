@@ -17,3 +17,7 @@ Mikrofonzugriff erfordert HTTPS oder `localhost`. Alle Audiodaten bleiben im Bro
 ## Hosting
 
 GitHub Pages, Branch `main`, Root `/`.
+
+## Lizenz
+
+[MIT](LICENSE) © 2026 Alexander Lehmann
