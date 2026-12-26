@@ -24,7 +24,7 @@
   const currentNotes = () => PRESETS[state.preset];
 
   function renderStrings() {
-    document.querySelectorAll("#diagram-strings line").forEach((l) =>
+    document.querySelectorAll("#diagram [data-index]").forEach((l) =>
       l.classList.toggle("active", Number(l.dataset.index) === state.selected));
     document.querySelectorAll(".lbl .sub").forEach((t, i) => { t.textContent = NOTE_NAMES[currentNotes()[i] % 12]; });
     els.strings.replaceChildren(...currentNotes().map((midi, i) => {
